@@ -7,19 +7,29 @@ import { ApolloDriver } from '@nestjs/apollo';
 import { AppResolver } from './app.resolver';
 import { ComponentsModule } from './components/components.module';
 import { DatabaseModule } from './database/database.module';
+import { T } from './libs/types/common';
 
 @Module({
 	imports: [
 		ConfigModule.forRoot(), // for read .env file
+		// for GraphQL technology
 		GraphQLModule.forRoot({
-			// for GraphQL technology
 			driver: ApolloDriver,
 			playground: true,
 			uploads: false,
 			autoSchemaFile: true,
+			formatError: (error: T) => {
+				const graphQLFormattedError = {
+					code: error?.extensions.code,
+					message:
+						error?.extensions?.exception?.response?.message || error?.extensions?.response?.message || error?.message,
+				};
+				console.log('GRAPHQL GLOBAL ERR:', graphQLFormattedError);
+				return graphQLFormattedError;
+			},
 		}),
-		ComponentsModule,
-		DatabaseModule,
+		ComponentsModule, // HTTP protocol
+		DatabaseModule, // TCP protocol
 	],
 	controllers: [AppController],
 	providers: [AppService, AppResolver],
