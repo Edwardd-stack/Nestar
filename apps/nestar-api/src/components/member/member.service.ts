@@ -35,7 +35,8 @@ export class MemberService {
 			throw new InternalServerErrorException(Message.BLOCKED_USER);
 		}
 
-		// TODO: Compare passwords
+		// TODO: Compare passwords bycrypt
+		console.log('response:', response);
 		const isMatch = memberPassword === response.memberPassword;
 		if (!isMatch) throw new BadRequestException(Message.WRONG_PASSWORD);
 
