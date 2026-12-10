@@ -5,6 +5,7 @@ import { LoggingInterceptor } from './libs/interceptor/Logging.interceptor';
 
 async function bootstrap() {
 	const app = await NestFactory.create(AppModule); // EXPRESS + NESTJS
+	// kirdi-chiqti validation. Serverga ortiqcha yuklama bermaydi
 	app.useGlobalPipes(new ValidationPipe());
 	app.useGlobalInterceptors(new LoggingInterceptor());
 	await app.listen(process.env.PORT_API ?? 3000);

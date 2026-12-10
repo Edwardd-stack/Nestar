@@ -9,6 +9,7 @@ import { FollowModule } from './follow/follow.module';
 import { BoardArticleModule } from './board-article/board-article.module';
 
 @Module({
+	// Asosiy komponentlar moduli
 	imports: [
 		MemberModule,
 		AuthModule,

@@ -28,10 +28,11 @@ import { T } from './libs/types/common';
 				return graphQLFormattedError;
 			},
 		}),
+		// Asosiy bo'g'ich
 		ComponentsModule, // HTTP protocol
 		DatabaseModule, // TCP protocol
 	],
-	controllers: [AppController],
+	controllers: [AppController], // Rest API lar uchun xizmat qiladi
 	providers: [AppService, AppResolver],
 })
 export class AppModule {}

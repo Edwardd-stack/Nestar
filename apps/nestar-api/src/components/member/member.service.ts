@@ -5,13 +5,19 @@ import { Member } from '../../libs/dto/member/member';
 import { LoginInput, MemberInput } from '../../libs/dto/member/member.input';
 import { MemberStatus } from '../../libs/enums/member.enum';
 import { Message } from '../../libs/enums/common.enum';
+import { AuthService } from '../auth/auth.service';
 
 @Injectable()
 export class MemberService {
-	constructor(@InjectModel('Member') private readonly memberModel: Model<Member>) {}
+	constructor(
+		@InjectModel('Member') private readonly memberModel: Model<Member>,
+		private authService: AuthService,
+	) {}
 
+	// Signup
 	public async signup(input: MemberInput): Promise<Member> {
-		// TODO: Hash password
+		/* Hash password */
+		input.memberPassword = await this.authService.hashPassword(input.memberPassword);
 		try {
 			const result = await this.memberModel.create(input);
 			// TODO: Authentication via TOKEN
@@ -24,6 +30,7 @@ export class MemberService {
 		}
 	}
 
+	// Login
 	public async login(input: LoginInput): Promise<Member> {
 		const { memberNick, memberPassword } = input;
 		const response: Member | null = await this.memberModel
@@ -37,18 +44,22 @@ export class MemberService {
 			throw new InternalServerErrorException(Message.BLOCKED_USER);
 		}
 
-		// TODO: Compare passwords bycrypt
-		console.log('response:', response);
-		const isMatch = memberPassword === response.memberPassword;
+		if (!response.memberPassword) {
+			throw new InternalServerErrorException();
+		}
+		/* Compare passwords*/
+		const isMatch = await this.authService.comparePasswords(input.memberPassword, response.memberPassword);
 		if (!isMatch) throw new BadRequestException(Message.WRONG_PASSWORD);
 
 		return response;
 	}
 
+	// Update Member
 	public async updateMember(): Promise<string> {
 		return 'updateMember executed!';
 	}
 
+	// get Member
 	public async getMember(): Promise<string> {
 		return 'getMember executed!';
 	}

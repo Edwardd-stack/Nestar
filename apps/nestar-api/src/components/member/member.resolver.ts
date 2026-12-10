@@ -9,7 +9,7 @@ export class MemberResolver {
 
 	// signup
 	// signup mutation graphql api
-	@Mutation(() => Member)
+	@Mutation(() => Member) // Member => ObjectType
 	public async signup(@Args('input') input: MemberInput): Promise<Member> {
 		console.log('Mutation: signup');
 		return this.memberService.signup(input);
@@ -17,7 +17,7 @@ export class MemberResolver {
 
 	// login
 	// login mutation graphql api
-	@Mutation(() => Member)
+	@Mutation(() => Member) // Member => ObjectType
 	public async login(@Args('input') input: LoginInput): Promise<Member> {
 		console.log('Mutation: login');
 		return this.memberService.login(input);
