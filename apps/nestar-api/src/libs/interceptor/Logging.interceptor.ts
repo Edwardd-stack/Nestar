@@ -15,7 +15,6 @@ export class LoggingInterceptor implements NestInterceptor {
 			/* Develop if needed! */
 		} else if (requestType === 'graphql') {
 			/** (1) Print Request **/
-			console.log(' ');
 			const gqlContext = GqlExecutionContext.create(context);
 			process.stdout.write('\n');
 			this.logger.verbose(`${this.stringify(gqlContext.getContext().req.body)} \n`, 'REQUEST');
