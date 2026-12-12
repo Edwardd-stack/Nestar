@@ -18,6 +18,7 @@ export class AuthService {
 		return await bcrypt.compare(password, hashedPassword);
 	}
 
+	// MEMBER => TOKEN
 	public async createToken(member: Member): Promise<string> {
 		const payload: T = {};
 		const memberData = member as any;
@@ -30,6 +31,7 @@ export class AuthService {
 		return await this.jwtService.signAsync(payload);
 	}
 
+	// TOKEN => MEMBER
 	public async verifyToken(token: string): Promise<Member> {
 		const member = await this.jwtService.verifyAsync(token);
 		// id: String => Object Id

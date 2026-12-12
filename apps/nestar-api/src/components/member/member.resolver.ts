@@ -9,12 +9,13 @@ import type { ObjectId } from 'mongoose';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { MemberType } from '../../libs/enums/member.enum';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import { MemberUpdate } from '../../libs/dto/member/member.update';
 
 @Resolver()
 export class MemberResolver {
 	constructor(private readonly memberService: MemberService) {}
 
-	// signup
+	// Signup
 	// signup mutation graphql api
 	@Mutation(() => Member) // Member => ObjectType
 	public async signup(@Args('input') input: MemberInput): Promise<Member> {
@@ -22,21 +23,12 @@ export class MemberResolver {
 		return this.memberService.signup(input);
 	}
 
-	// login
+	// Login
 	// login mutation graphql api
 	@Mutation(() => Member) // Member => ObjectType
 	public async login(@Args('input') input: LoginInput): Promise<Member> {
 		console.log('Mutation: login');
 		return this.memberService.login(input);
-	}
-
-	// update member
-	@UseGuards(AuthGuard)
-	@Mutation(() => String)
-	// AuthMember => Custom Decorator
-	public async updateMember(@AuthMember('_id') memberId: ObjectId): Promise<string> {
-		console.log('Mutation: updateMember');
-		return this.memberService.updateMember();
 	}
 
 	// Test for Authentication Guard
@@ -55,6 +47,19 @@ export class MemberResolver {
 	public async checkAuthRoles(@AuthMember() authMember: Member): Promise<string> {
 		console.log('Query: checkAuthRoles');
 		return `Hi ${authMember.memberNick}, you are ${authMember.memberType} (memberId: ${authMember._id})`;
+	}
+
+	// Update member
+	@UseGuards(AuthGuard)
+	@Mutation(() => Member)
+	// AuthMember => Custom Decorator
+	public async updateMember(
+		@Args('input') input: MemberUpdate,
+		@AuthMember('_id') memberId: ObjectId,
+	): Promise<Member> {
+		console.log('Mutation: updateMember');
+		delete input._id;
+		return this.memberService.updateMember(memberId, input);
 	}
 
 	// get member
