@@ -1,132 +1,90 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+<div align="center">
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+# 🏠 Nestar — 부동산 플랫폼 백엔드
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+**Real-estate platform backend · NestJS + GraphQL monorepo**
 
-## Description
+매물 등록 · 검색 · 커뮤니티 · 알림 기능을 갖춘 부동산 플랫폼의 백엔드입니다.<br/>
+Backend for a real-estate platform with property listings, a community board, likes / views / follows and notifications.
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+> 🚧 **개발 진행 중 · Work in progress** — 회원 · 인증 API 완료, 매물 · 게시판 API 개발 중입니다.<br/>
+> Member and auth APIs are done; property and board APIs are in progress.
 
-## Project setup
+</div>
 
-```bash
-$ npm install
+---
+
+## ⏱ 30초 요약 · At a glance
+
+| | |
+|---|---|
+| **무엇을 · What** | 부동산 매물 플랫폼 백엔드 — 매물 · 회원(일반 / 중개인 / 관리자) · 게시판 · 댓글 · 좋아요 · 조회 · 팔로우 · 알림 |
+| **구조 · Architecture** | NestJS 모노레포 — `nestar-api` (GraphQL API) + `nestar-batch` (배치 작업 · 랭킹 집계 예정) |
+| **핵심 · Highlights** | 9개 컬렉션 설계 (unique 인덱스로 중복 좋아요 · 조회 · 팔로우 방지) · 역할 기반 Guard · 공통 Logging Interceptor |
+
+## ✅ 진행 상황 · Progress
+
+| 영역 · Area | 상태 · Status |
+|---|---|
+| DB 설계 · 스키마 9개 · Data model (9 schemas) | ✅ 완료 · Done |
+| 인증 · Auth — JWT, `AuthGuard` · `RolesGuard` · `WithoutGuard`, `@AuthMember()` 데코레이터 | ✅ 완료 · Done |
+| 회원 API · Member API — `signup` · `login` · `updateMember` · `getMember` · `getAgents` · `getAllMembersByAdmin` · `updateMemberByAdmin` | ✅ 완료 · Done |
+| 조회 기록 · View tracking — 같은 회원의 중복 조회는 한 번만 기록 | ✅ 완료 · Done |
+| 매물 API · Property API | 🔄 진행 중 · In progress |
+| 게시판 · 댓글 · 좋아요 · 팔로우 · 알림 · Board, comments, likes, follows, notifications | ⏳ 예정 · Planned |
+| 배치 · Batch — 회원 · 매물 랭킹 집계 | ⏳ 예정 · Planned |
+
+---
+
+## 🗂 ER 다이어그램 · Data model
+
+<p align="center"><img src="docs/erd.png" alt="Nestar ER diagram" width="100%" /></p>
+
+MongoDB 9개 컬렉션 · 점선은 하나의 필드가 여러 대상을 가리키는 다형 참조입니다 (`likeRefId` · `viewRefId` · `commentRefId` → 매물 · 게시글 · 회원).<br/>
+9 MongoDB collections · dashed lines are polymorphic references: one field can point to a property, an article or a member, chosen by the `*Group` enum.
+
+### 설계 포인트 · Design notes
+- **중복 방지 · No duplicates:** `likes (memberId, likeRefId)` · `views (memberId, viewRefId)` · `follows (followingId, followerId)` unique 인덱스 → 같은 회원이 같은 대상에 두 번 좋아요 · 조회 · 팔로우할 수 없음
+- **같은 매물 중복 등록 방지 · No duplicate listings:** `properties (propertyType, propertyLocation, propertyTitle, propertyPrice)` unique 인덱스
+- **카운터 필드 · Counters:** `memberFollowers` · `propertyLikes` · `articleComments` 등을 문서에 저장해 목록 조회 시 집계 쿼리 없이 바로 표시
+
+## 🛠 기술 스택 · Tech stack
+
+**Backend** — NestJS · TypeScript · GraphQL (Apollo Server, code-first) · Mongoose · MongoDB<br/>
+**Auth** — JWT · bcrypt · 역할 기반 Guard (USER / AGENT / ADMIN)<br/>
+**Etc** — @nestjs/schedule (batch) · WebSocket · Jest · oxlint · Prettier
+
+## 📁 폴더 구조 · Structure
+
+```
+Nestar/
+├── apps/
+│   ├── nestar-api/src/
+│   │   ├── components/      # member · auth · property · board-article · comment · like · view · follow
+│   │   ├── schemas/         # Mongoose 스키마 (*.model.ts)
+│   │   ├── libs/            # dto · enums · types · config · interceptor
+│   │   └── database/        # MongoDB 연결 · connection
+│   └── nestar-batch/src/    # 배치 앱 · batch app
+└── docs/                    # ER 다이어그램
 ```
 
-## Compile and run the project
+## 🚀 로컬 실행 · Run locally
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+# .env
+#   PORT_API=3000
+#   PORT_BATCH=3001
+#   MONGO_DEV=mongodb://...
+#   MONGO_PROD=mongodb+srv://...
+npm install
+npm run start:dev          # nestar-api  → http://localhost:3000/graphql (Playground)
+npm run start:dev:batch    # nestar-batch
 ```
 
-## Run tests
+---
 
-```bash
-# unit tests
-$ npm run test
+<div align="center">
 
-# e2e tests
-$ npm run test:e2e
+Made by **[Edwardd-stack](https://github.com/Edwardd-stack)** · 2026
 
-# test coverage
-$ npm run test:cov
-```
-
-## Deployment
-
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
-```
-
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Observability
-
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
-
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
-
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
-
-To add it to this project, run this and approve the code it prints at [observe.nestjs.com/link](https://observe.nestjs.com/link) - signing up for free if you have no account:
-
-```bash
-$ npx @nestjs/observe link
-```
-
-It installs `@nestjs/observe`, wires it into `AppModule` and `main.ts`, and writes the app key and secret into `.env`, which every `nest start` script (`start`, `start:dev`, `start:debug`) then loads. In production, set `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment instead.
-
-Or do it by hand:
-
-```bash
-$ npm install @nestjs/observe
-```
-
-Then follow the [setup guide](https://docs.nestjs.com/observability/sdk) - it takes a single import and an app key.
-
-The free plan needs no payment details and covers 300,000 events a month. You can also browse the [live demo](https://www.observe-demo.nestjs.com/dashboard) first - the whole dashboard over a busy service's data, with nothing to install.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observe](https://observe.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+</div>
