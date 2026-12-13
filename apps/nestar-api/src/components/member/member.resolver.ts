@@ -82,9 +82,9 @@ export class MemberResolver {
 		return await this.memberService.getAgents(memberId, input);
 	}
 
-	/** ADMIN **/
+	/** ADMIN Authorization **/
 
-	// Authorization: ADMIN
+	// getAllMembers By Admin
 	@Roles(MemberType.ADMIN)
 	@UseGuards(RolesGuard)
 	@Query(() => Members)
@@ -93,7 +93,7 @@ export class MemberResolver {
 		return await this.memberService.getAllMembersByAdmin(input);
 	}
 
-	// Authorization: ADMIN
+	// update Member By Admin
 	@Roles(MemberType.ADMIN)
 	@UseGuards(RolesGuard)
 	@Mutation(() => Member)

@@ -16,6 +16,7 @@ import { T } from '../../libs/types/common';
 export class MemberService {
 	constructor(
 		@InjectModel('Member') private readonly memberModel: Model<Member>,
+		// Dependency Injections => class ichida boshqa classni ishlatish uchun.
 		private authService: AuthService,
 		private viewService: ViewService,
 	) {}
@@ -65,18 +66,21 @@ export class MemberService {
 
 	// Update Member
 	public async updateMember(memberId: ObjectId, input: MemberUpdate): Promise<Member> {
+		/* A new password is stored hashed, never as plain text */
+		if (input.memberPassword) input.memberPassword = await this.authService.hashPassword(input.memberPassword);
 		const result: Member | null = await this.memberModel
 			.findOneAndUpdate(
 				{
 					_id: memberId,
 					memberStatus: MemberStatus.ACTIVE,
-				},
-				input,
-				{ new: true },
+				}, // FILTER | SEARCH
+				input, // UPDATE
+				{ new: true }, // OPTIONS
 			)
 			.exec();
 		if (!result) throw new InternalServerErrorException(Message.UPDATE_FAILED);
 
+		// MemberData updated => create new accessToken
 		result.accessToken = await this.authService.createToken(result);
 		return result;
 	}
@@ -112,19 +116,24 @@ export class MemberService {
 	// get Agents
 	public async getAgents(memberID: ObjectId, input: AgentsInquiry): Promise<Members> {
 		const { text } = input.search;
-		const match: T = { memberType: MemberType.AGENT, memberStatus: MemberStatus.ACTIVE };
-		const sort: T = { [input?.sort ?? 'createdAt']: input?.direction ?? Direction.DESC };
+		const match: T = { memberType: MemberType.AGENT, memberStatus: MemberStatus.ACTIVE }; // FILTER
+		const sort: T = { [input?.sort ?? 'createdAt']: input?.direction ?? Direction.DESC }; // [] => dinamic key integration
 
-		if (text) match.memberNick = { $regex: new RegExp(text, 'i') };
+		if (text) match.memberNick = { $regex: new RegExp(text, 'i') }; // katta-kichik harflarni farqlamaydi
 		console.log('match:', match);
 
 		const result = await this.memberModel
 			.aggregate([
-				{ $match: match },
+				// agregation pipeline => 0
+				{ $match: match }, // FILTER pipeline
 				{ $sort: sort },
 				{
+					// $facet => bir-biriga bog'liq bo'lmagan 2 ta pipeline
+					// natijada 2 ta agg.pipeline ni bittada ishlatish mumkin bo'ladi.
 					$facet: {
+						// agregation pipeline => 1
 						list: [{ $skip: (input.page - 1) * input.limit }, { $limit: input.limit }],
+						// agregation pipeline => 2
 						metaCounter: [{ $count: 'total' }],
 					},
 				},
@@ -142,9 +151,9 @@ export class MemberService {
 	public async getAllMembersByAdmin(input: MembersInquiry): Promise<Members> {
 		const { memberStatus, memberType, text } = input.search;
 		const match: T = {};
-		const sort: T = { [input?.sort ?? 'createdAt']: input?.direction ?? Direction.DESC };
+		const sort: T = { [input?.sort ?? 'createdAt']: input?.direction ?? Direction.DESC }; // [] => dinamic key integration
 
-		if (memberStatus) match.MemberStatus = memberStatus;
+		if (memberStatus) match.memberStatus = memberStatus;
 		if (memberType) match.memberType = memberType;
 		if (text) match.memberNick = { $regex: new RegExp(text, 'i') };
 		console.log('match:', match);
@@ -168,6 +177,8 @@ export class MemberService {
 
 	// update Member By Admin
 	public async updateMemberByAdmin(input: MemberUpdate): Promise<Member> {
+		/* A new password is stored hashed, never as plain text */
+		if (input.memberPassword) input.memberPassword = await this.authService.hashPassword(input.memberPassword);
 		const result: Member | null = await this.memberModel
 			.findOneAndUpdate({ _id: input._id }, input, { new: true })
 			.exec();
