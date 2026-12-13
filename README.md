@@ -29,6 +29,7 @@ Backend for a real-estate platform with property listings, a community board, li
 | DB 설계 · 스키마 9개 · Data model (9 schemas) | ✅ 완료 · Done |
 | 인증 · Auth — JWT, `AuthGuard` · `RolesGuard` · `WithoutGuard`, `@AuthMember()` 데코레이터 | ✅ 완료 · Done |
 | 회원 API · Member API — `signup` · `login` · `updateMember` · `getMember` · `getAgents` · `getAllMembersByAdmin` · `updateMemberByAdmin` | ✅ 완료 · Done |
+| 비밀번호 보안 · Passwords — 가입 · 회원 수정 · 관리자 수정 모두 bcrypt 해시로 저장 (평문 저장 버그 수정) | ✅ 완료 · Done |
 | 조회 기록 · View tracking — 같은 회원의 중복 조회는 한 번만 기록 | ✅ 완료 · Done |
 | 매물 API · Property API | 🔄 진행 중 · In progress |
 | 게시판 · 댓글 · 좋아요 · 팔로우 · 알림 · Board, comments, likes, follows, notifications | ⏳ 예정 · Planned |
