@@ -4,8 +4,8 @@ import { NestarBatchService } from './nestar-batch.service';
 import { ConfigModule } from '@nestjs/config';
 
 @Module({
-  imports: [ConfigModule.forRoot()], // for read .env file
-  controllers: [NestarBatchController],
-  providers: [NestarBatchService],
+	imports: [ConfigModule.forRoot()], // for read enviremental variable
+	controllers: [NestarBatchController],
+	providers: [NestarBatchService],
 })
 export class NestarBatchModule {}

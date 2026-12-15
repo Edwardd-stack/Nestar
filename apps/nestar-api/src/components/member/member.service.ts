@@ -90,7 +90,7 @@ export class MemberService {
 		const search: T = {
 			_id: targetId,
 			memberStatus: {
-				$in: [MemberStatus.ACTIVE, MemberStatus.BLOCK],
+				$in: [MemberStatus.ACTIVE, MemberStatus.BLOCK], // $in => array ichida bor yoki yo'qligini tekshiradi
 			},
 		};
 		const targetMember = await this.memberModel.findOne(search).lean().exec();
