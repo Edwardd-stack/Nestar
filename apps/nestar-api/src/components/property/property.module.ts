@@ -15,7 +15,7 @@ import { MemberModule } from '../member/member.module';
 				schema: PropertySchema,
 			},
 		]),
-		AuthModule,
+		AuthModule, // for RolesGuard decorator
 		ViewModule,
 		MemberModule,
 	],

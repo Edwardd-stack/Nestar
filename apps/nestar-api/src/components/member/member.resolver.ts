@@ -111,8 +111,8 @@ export class MemberResolver {
 	@Mutation((returns) => String)
 	public async imageUploader(
 		@Args({ name: 'file', type: () => GraphQLUpload })
-		{ createReadStream, filename, mimetype }: FileUpload,
-		@Args('target') target: String,
+		{ createReadStream, filename, mimetype }: FileUpload, // Object Destruction
+		@Args('target') target: String, // rasmni qaysi papkaga saqlash kerakligini bildiradi
 	): Promise<string> {
 		console.log('Mutation: imageUploader');
 
@@ -121,13 +121,13 @@ export class MemberResolver {
 		if (!validMime) throw new Error(Message.PROVIDE_ALLOWED_FORMAT);
 
 		const imageName = getSerialForImage(filename);
-		const url = `uploads/${target}/${imageName}`;
-		const stream = createReadStream();
+		const url = `uploads/${target}/${imageName}`; // url => rasmni saqlash joyi (papka va nomi)
+		const stream = createReadStream(); // rasmni o'qish uchun stream yaratish
 
 		const result = await new Promise((resolve, reject) => {
 			stream
-				.pipe(createWriteStream(url))
-				.on('finish', async () => resolve(true))
+				.pipe(createWriteStream(url)) // rasmni papkaga saqlash (import file system)
+				.on('finish', async () => resolve(true)) // rasm muvaffaqiyatli saqlandi
 				.on('error', () => reject(false));
 		});
 		if (!result) throw new Error(Message.UPLOAD_FAILED);
