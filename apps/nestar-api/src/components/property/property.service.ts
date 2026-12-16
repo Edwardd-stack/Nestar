@@ -232,4 +232,31 @@ export class PropertyService {
 
 		return result[0];
 	}
+
+	// updatePropertyByAdmin
+	public async updatePropertyByAdmin(input: PropertyUpdate): Promise<Property> {
+		const { propertyStatus } = input;
+		const search: T = {
+			_id: input._id,
+			propertyStatus: PropertyStatus.ACTIVE,
+		};
+
+		// soldAt / deletedAt ni input ichiga yozamiz, shunda DB'ga ham saqlanadi
+		if (propertyStatus === PropertyStatus.SOLD) input.soldAt = moment().toDate();
+		else if (propertyStatus === PropertyStatus.DELETE) input.deletedAt = moment().toDate();
+
+		const result: Property | null = await this.propertyModel.findOneAndUpdate(search, input, { new: true }).exec();
+		if (!result) throw new InternalServerErrorException(Message.UPDATE_FAILED);
+
+		if (input.soldAt || input.deletedAt) {
+			// decrease memberProperties -1
+			await this.memberService.memberStatsEditor({
+				_id: result.memberId,
+				targetKey: 'memberProperties',
+				modifier: -1,
+			});
+		}
+
+		return result;
+	}
 }
