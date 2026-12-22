@@ -25,7 +25,7 @@ export class CommentService {
 	public async createComment(memberId: ObjectId, input: CommentInput): Promise<Comment> {
 		input.memberId = memberId;
 
-		let result: Comment | null = null;
+		let result: Comment;
 		try {
 			result = await this.commentModel.create(input);
 		} catch (err) {
@@ -33,42 +33,30 @@ export class CommentService {
 			throw new BadRequestException(Message.CREATE_FAILED);
 		}
 
-		// increase comments +1 in the target (property, article or member)
-		switch (input.commentGroup) {
-			case CommentGroup.PROPERTY:
-				await this.propertyService.propertyStatsEditor({
-					_id: input.commentRefId,
-					targetKey: 'propertyComments',
-					modifier: 1,
-				});
-				break;
-			case CommentGroup.ARTICLE:
-				await this.boardArticleService.boardArticleStatsEditor({
-					_id: input.commentRefId,
-					targetKey: 'articleComments',
-					modifier: 1,
-				});
-				break;
-			case CommentGroup.MEMBER:
-				await this.memberService.memberStatsEditor({
-					_id: input.commentRefId,
-					targetKey: 'memberComments',
-					modifier: 1,
-				});
-				break;
+		try {
+			// increase comments +1 in the target (property, article or member)
+			await this.commentStatsEditor(input.commentGroup, input.commentRefId, 1);
+		} catch (err) {
+			// target not found => remove the created comment, so it does not stay in DB
+			await this.commentModel.findByIdAndDelete(result._id).exec();
+			throw new BadRequestException(Message.CREATE_FAILED);
 		}
 
-		if (!result) throw new InternalServerErrorException(Message.CREATE_FAILED);
 		return result;
 	}
 
 	// updateComment
 	public async updateComment(memberId: ObjectId, input: CommentUpdate): Promise<Comment> {
-		const { _id } = input;
+		const { _id, commentStatus } = input;
 		const search: T = { _id: _id, memberId: memberId, commentStatus: CommentStatus.ACTIVE };
 
 		const result: Comment | null = await this.commentModel.findOneAndUpdate(search, input, { new: true }).exec();
 		if (!result) throw new InternalServerErrorException(Message.UPDATE_FAILED);
+
+		if (commentStatus === CommentStatus.DELETE) {
+			// decrease comments -1 in the target
+			await this.decreaseCommentStats(result);
+		}
 
 		return result;
 	}
@@ -109,6 +97,49 @@ export class CommentService {
 		const result: Comment | null = await this.commentModel.findByIdAndDelete(input).exec();
 		if (!result) throw new InternalServerErrorException(Message.REMOVE_FAILED);
 
+		// if the comment was ACTIVE, it was still counted => decrease -1
+		if (result.commentStatus === CommentStatus.ACTIVE) await this.decreaseCommentStats(result);
+
 		return result;
+	}
+
+	// commentStatsEditor
+	private async commentStatsEditor(
+		commentGroup: CommentGroup,
+		commentRefId: ObjectId,
+		modifier: number,
+	): Promise<void> {
+		switch (commentGroup) {
+			case CommentGroup.PROPERTY:
+				await this.propertyService.propertyStatsEditor({
+					_id: commentRefId,
+					targetKey: 'propertyComments',
+					modifier: modifier,
+				});
+				break;
+			case CommentGroup.ARTICLE:
+				await this.boardArticleService.boardArticleStatsEditor({
+					_id: commentRefId,
+					targetKey: 'articleComments',
+					modifier: modifier,
+				});
+				break;
+			case CommentGroup.MEMBER:
+				await this.memberService.memberStatsEditor({
+					_id: commentRefId,
+					targetKey: 'memberComments',
+					modifier: modifier,
+				});
+				break;
+		}
+	}
+
+	private async decreaseCommentStats(comment: Comment): Promise<void> {
+		try {
+			await this.commentStatsEditor(comment.commentGroup, comment.commentRefId, -1);
+		} catch (err) {
+			// the target may already be removed; the comment itself is already deleted, so only log it
+			console.log('Error, commentStatsEditor:', err instanceof Error ? err.message : err);
+		}
 	}
 }
