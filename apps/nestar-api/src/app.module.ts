@@ -11,8 +11,8 @@ import { T } from './libs/types/common';
 
 @Module({
 	imports: [
-		ConfigModule.forRoot(), // for read .env file
-		// for GraphQL technology
+		ConfigModule.forRoot(), // for integration .env file
+		// for GraphQL API backend server
 		GraphQLModule.forRoot({
 			driver: ApolloDriver,
 			playground: true,

@@ -149,7 +149,11 @@ export class MemberService {
 					// natijada 2 ta agg.pipeline ni bittada ishlatish mumkin bo'ladi.
 					$facet: {
 						// agregation pipeline => 1
-						list: [{ $skip: (input.page - 1) * input.limit }, { $limit: input.limit }],
+						list: [
+							{ $skip: (input.page - 1) * input.limit },
+							{ $limit: input.limit },
+							// meLiked
+						],
 						// agregation pipeline => 2
 						metaCounter: [{ $count: 'total' }],
 					},
