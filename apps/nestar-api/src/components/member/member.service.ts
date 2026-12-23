@@ -15,6 +15,7 @@ import { LikeInput } from '../../libs/dto/like/like.input';
 import { LikeGroup } from '../../libs/enums/like.enum';
 import { LikeService } from '../like/like.service';
 import { Follower, Following, MeFollowed } from '../../libs/dto/follow/follow';
+import { lookupAuthMemberLiked } from '../../libs/config';
 
 @Injectable()
 export class MemberService {
@@ -131,7 +132,7 @@ export class MemberService {
 	}
 
 	// get Agents
-	public async getAgents(memberID: ObjectId, input: AgentsInquiry): Promise<Members> {
+	public async getAgents(memberId: ObjectId, input: AgentsInquiry): Promise<Members> {
 		const { text } = input.search;
 		const match: T = { memberType: MemberType.AGENT, memberStatus: MemberStatus.ACTIVE }; // FILTER
 		const sort: T = { [input?.sort ?? 'createdAt']: input?.direction ?? Direction.DESC }; // [] => dinamic key integration
@@ -153,6 +154,7 @@ export class MemberService {
 							{ $skip: (input.page - 1) * input.limit },
 							{ $limit: input.limit },
 							// meLiked
+							lookupAuthMemberLiked(memberId),
 						],
 						// agregation pipeline => 2
 						metaCounter: [{ $count: 'total' }],
