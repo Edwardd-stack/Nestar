@@ -8,6 +8,7 @@ import { AppResolver } from './app.resolver';
 import { ComponentsModule } from './components/components.module';
 import { DatabaseModule } from './database/database.module';
 import { T } from './libs/types/common';
+import { SocketModule } from './socket/socket.module';
 
 @Module({
 	imports: [
@@ -31,6 +32,7 @@ import { T } from './libs/types/common';
 		// Asosiy bo'g'ich
 		ComponentsModule, // HTTP protocol
 		DatabaseModule, // TCP protocol
+		SocketModule, // WebSocket protocol
 	],
 	controllers: [AppController], // Rest API lar uchun xizmat qiladi
 	providers: [AppService, AppResolver],
